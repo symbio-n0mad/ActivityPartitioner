@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "activity-partitioning"
+version = "2.1.0"
+description = "Aktivitäts-Planer: radioaktive Aktivität auf Portionen und Zeitpunkte aufteilen (GUI + CLI)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+# Nukliddatenbank NucDB, immer mit Release-Tag (>= 1.4: Molmassen und Atomgewichte).
+# Zum Mitentwickeln an NucDB stattdessen lokal: pip install -e /pfad/zu/nc-database-editor
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.4.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "scipy", "radioactivedecay"]
+build = ["pyinstaller>=6.10"]
+docs = ["sphinx>=7", "myst-parser>=3", "furo"]
+
+[project.scripts]
+actpart = "activity_partitioning.cli:main"
+
+[project.gui-scripts]
+actpart-gui = "activity_partitioning.gui:main"
+
+[tool.setuptools.packages.find]
+include = ["activity_partitioning*"]
+
+[tool.setuptools.package-data]
+# _docs: gebaute HTML-Dokumentation (tools/build_docs.py), nicht im Git
+activity_partitioning = ["locales/*.json", "resources/*.png", "_docs/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

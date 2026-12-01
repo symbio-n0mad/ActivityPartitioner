@@ -1,0 +1,55 @@
+# Programmpakete ohne Python (TOOL-SPEC 12.6): bei einem Versions-Tag (v*) oder von Hand.
+# Linux auf einem älteren Ubuntu (glibc-Verträglichkeit des AppImage), Windows auf
+# windows-latest.  Die Ergebnisse hängen als Artefakte am Lauf, bei einem Tag zusätzlich
+# am GitHub-Release.  Nichts wird signiert.
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installieren
+        run: pip install -e ".[build,docs]"
+      - name: appimagetool (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          curl -fsSL -o packaging/appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x packaging/appimagetool-x86_64.AppImage
+      - name: Bauen (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python build.py
+      - name: Bauen (Windows)
+        if: runner.os == 'Windows'
+        run: python build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ActivityPlanner-${{ runner.os }}
+          path: |
+            dist/*.AppImage
+            dist/*-windows-x64.zip
+          if-no-files-found: error
+      - name: Am Release anhängen
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.AppImage
+            dist/*-windows-x64.zip
